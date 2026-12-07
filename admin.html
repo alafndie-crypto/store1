@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>إدارة الفروع | أصالة الهرم</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+body{font-family:Tahoma,Arial,sans-serif;background:#ECE8DD;margin:0;padding:16px;color:#1D231B}
+.box{max-width:640px;margin:0 auto 16px;background:#fff;border-radius:12px;padding:18px;box-shadow:0 2px 8px #0002}
+h2{margin:0 0 12px;color:#16302B}
+input,button{width:100%;padding:12px;margin:5px 0;border-radius:9px;border:1.5px solid #D8D2C0;font-size:16px;box-sizing:border-box}
+button{background:#16302B;color:#fff;border:0;font-weight:700;cursor:pointer}
+.row{display:flex;gap:8px;align-items:center;border-bottom:1px solid #eee;padding:8px 0;flex-wrap:wrap}
+.row b{flex:1 1 100%}.row button{flex:1;width:auto;padding:8px;font-size:13px}
+.del{background:#A23B2E}.err{color:#A23B2E;font-size:14px}
+</style>
+</head>
+<body>
+<div class="box" id="loginBox">
+  <h2>دخول الأدمن</h2>
+  <input id="em" placeholder="اسم المستخدم" dir="ltr" value="admin">
+  <input id="pw" type="password" placeholder="كلمة السر" dir="ltr">
+  <button onclick="login()">دخول</button><div class="err" id="lerr"></div>
+</div>
+<div id="app" style="display:none">
+  <div class="box">
+    <h2>إضافة فرع جديد</h2>
+    <input id="bn" placeholder="اسم الفرع (مثال: فرع القريات)">
+    <input id="bu" placeholder="اسم المستخدم (إنجليزي)" dir="ltr">
+    <input id="bp" placeholder="كلمة السر (6 أحرف على الأقل)" dir="ltr">
+    <button onclick="addBranch()">+ إضافة</button><div class="err" id="aerr"></div>
+  </div>
+  <div class="box">
+    <h2>تغيير كلمة سر الأدمن</h2>
+    <input id="np" type="password" placeholder="كلمة السر الجديدة (6 أحرف على الأقل)" dir="ltr">
+    <button onclick="chgAdmin()">تغيير</button><div class="err" id="cerr"></div>
+  </div>
+  <div class="box"><h2>الفروع</h2><div id="list"></div></div>
+</div>
+<script>
+// ضع هنا بيانات مشروعك من Supabase: Project Settings > API
+const SUPABASE_URL = "https://cxvzftbofmdybjhdauno.supabase.co";
+const SUPABASE_KEY = "sb_publishable_HBpkW0qpjnP1dLGestcfgw_142P84jW";
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+async function login(){
+  const {error} = await sb.auth.signInWithPassword({email:em.value.trim().toLowerCase()+'@asalah.app',password:pw.value});
+  if(error){lerr.textContent='بيانات الدخول غير صحيحة';return;}
+  const {data} = await sb.rpc('is_admin');
+  if(!data){await sb.auth.signOut();lerr.textContent='هذا الحساب ليس أدمن';return;}
+  loginBox.style.display='none';app.style.display='block';load();
+}
+async function chgAdmin(){
+  const p=np.value;
+  if(p.length<6){cerr.textContent='6 أحرف على الأقل';return;}
+  const {error}=await sb.auth.updateUser({password:p});
+  cerr.textContent=error?('خطأ: '+error.message):'تم تغيير كلمة السر ✔';
+  if(!error) np.value='';
+}
+async function load(){
+  const {data,error} = await sb.from('branches').select('*').order('created_at');
+  list.innerHTML='';
+  (data||[]).forEach(b=>{
+    const d=document.createElement('div');d.className='row';
+    d.innerHTML=`<b>${b.name} — <span dir="ltr">${b.username}</span></b>
+      <button onclick="chpw('${b.id}')">تغيير كلمة السر</button>
+      <button class="del" onclick="delb('${b.id}','${b.name}')">حذف</button>`;
+    list.appendChild(d);
+  });
+}
+async function addBranch(){
+  aerr.textContent='';
+  const {error}=await sb.rpc('admin_create_branch',{p_name:bn.value.trim(),p_username:bu.value.trim(),p_password:bp.value});
+  if(error){aerr.textContent=error.message.includes('duplicate')?'اسم المستخدم مستخدم':error.message;return;}
+  bn.value=bu.value=bp.value='';load();
+}
+async function chpw(id){
+  const p=prompt('كلمة السر الجديدة (6 أحرف على الأقل):');if(!p)return;
+  const {error}=await sb.rpc('admin_set_password',{p_branch:id,p_password:p});
+  alert(error?error.message:'تم التغيير');
+}
+async function delb(id,n){
+  if(!confirm('حذف فرع "'+n+'" وكل بياناته نهائياً؟'))return;
+  const {error}=await sb.rpc('admin_delete_branch',{p_branch:id});
+  if(error)alert(error.message);load();
+}
+</script>
+</body>
+</html>
