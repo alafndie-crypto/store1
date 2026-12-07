@@ -24,6 +24,7 @@ button{background:#16302B;color:#fff;border:0;font-weight:700;cursor:pointer}
   <button onclick="login()">دخول</button><div class="err" id="lerr"></div>
 </div>
 <div id="app" style="display:none">
+  <div style="text-align:left;margin-bottom:8px"><button onclick="logout()" style="width:auto;padding:8px 16px">تسجيل خروج</button></div>
   <div class="box">
     <h2>إضافة فرع جديد</h2>
     <input id="bn" placeholder="اسم الفرع (مثال: فرع القريات)">
@@ -58,6 +59,13 @@ async function chgAdmin(){
   cerr.textContent=error?('خطأ: '+error.message):'تم تغيير كلمة السر ✔';
   if(!error) np.value='';
 }
+async function logout(){ await sb.auth.signOut(); location.href='./'; }
+(async function auto(){
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session) return;
+  const {data}=await sb.rpc('is_admin');
+  if(data){loginBox.style.display='none';app.style.display='block';load();}
+})();
 async function load(){
   const {data,error} = await sb.from('branches').select('*').order('created_at');
   list.innerHTML='';

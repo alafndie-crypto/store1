@@ -1460,6 +1460,13 @@ function showLogin(notice, preview){
 
 /* ---------- بعد نجاح الدخول: سحب البيانات ودمجها ---------- */
 function afterAuth(user){
+  showLoading('جاري التحقق...');
+  sb.rpc('is_admin').then(function(a){
+    if(a && a.data === true){ location.replace('admin.html'); return; }   /* المدير: يُحوَّل للوحة الإدارة دون لمس بيانات الجهاز */
+    afterAuth2(user);
+  }).catch(function(){ afterAuth2(user); });
+}
+function afterAuth2(user){
   uid = user.id;
   showLoading('جاري تحميل بيانات الفرع...');
   var marker = lget('cld_uid');
